@@ -1,0 +1,152 @@
+import {
+  Avatar,
+  Box,
+  CircularProgress,
+  Paper,
+  Typography,
+} from "@mui/material";
+import axios from "axios";
+import { QRCodeSVG } from "qrcode.react";
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+const VisitorPass = () => {
+  const [user, setUser] = useState(null);
+  const [companyName, setCompanyName] = useState(null);
+  const [companyId, setCompanyId] = useState("");
+  const { visitorId } = useParams();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await axios.get(
+          `${BACKEND_URL}/api/form/visitor/${visitorId}`
+        );
+        if (response.status === 200) {
+          setUser(response.data);
+          setCompanyId(response.data.cid);
+        }
+      } catch (error) {
+        console.error("Error fetching visitor details", error.message);
+      }
+    };
+    fetchData();
+  }, []);
+
+  useEffect(() => {
+    const fetchCompanyDetails = async () => {
+      try {
+        const response = await axios.get(`${BACKEND_URL}/admin/${companyId}`);
+        if (response.status === 200) {
+          setCompanyName(response.data.companyName);
+        }
+      } catch (error) {
+        console.error("Error fetching company details", error.message);
+      }
+    };
+    fetchCompanyDetails();
+  }, [companyId]);
+
+  if (!user) {
+    return (
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          height: "100vh",
+          backgroundColor: "#f4f6f8",
+        }}
+      >
+        <CircularProgress color="info" size={60} thickness={4} />
+        <Typography variant="h6" sx={{ mt: 2 }}>
+          Loading Badge...
+        </Typography>
+      </Box>
+    );
+  }
+
+  return (
+    <div className="wrapper">
+      <style>
+        {`
+          .qr-container {
+            background: white;
+            padding: 12px;
+            display: inline-block;
+            border-radius: 8px;
+            box-shadow: 0px 0px 10px rgba(0, 230, 255, 0.5);
+          }
+          
+          .wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #0A0F24;
+          }
+        `}
+      </style>
+
+      <Paper
+        elevation={6}
+        sx={{
+          width: 350,
+          backgroundColor: "#0A1A3D",
+          color: "white",
+          borderRadius: 2,
+          p: 3,
+          border: "1px solid #1E3A8A",
+          textAlign: "center",
+        }}
+      >
+        {/* Company Logo */}
+        <Typography variant="h6" fontWeight="bold">
+          {companyName}
+        </Typography>
+
+        {/* Image Section */}
+        <Box mt={2} display="flex" justifyContent="center">
+          <Avatar
+            src={user.profilePhoto}
+            alt={user.name}
+            sx={{ width: 74, height: 74, border: "2px solid white" }}
+          />
+        </Box>
+
+        {/* Name and Contact Info */}
+        <Box mt={2}>
+          <Typography variant="h5" fontWeight="bold" color="#00C0FF">
+            {user.name}
+          </Typography>
+          <Typography variant="body2">Email: {user.email}</Typography>
+          <Typography variant="body2">Contact: (+91) {user.phone}</Typography>
+        </Box>
+
+        {/* QR Code */}
+        <Box mt={3} display="flex" justifyContent="center">
+          <div className="qr-container">
+            <QRCodeSVG value={user.barcodeId} size={100} />
+          </div>
+        </Box>
+
+        {/* Scan Instruction */}
+        <Box mt={2}>
+          <Typography variant="body2">Scan the QR Code</Typography>
+          <Typography variant="body2">
+            (For Secure Authentication and Verification)
+          </Typography>
+        </Box>
+
+        {/* Pass ID */}
+        <Box mt={2}>
+          <Typography variant="body2" fontWeight="bold">
+            Pass ID: {user.barcodeId}
+          </Typography>
+        </Box>
+      </Paper>
+    </div>
+  );
+};
+
+export default VisitorPass;
